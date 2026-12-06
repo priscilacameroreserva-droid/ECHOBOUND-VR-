@@ -61,43 +61,35 @@ const shirt=skin, shirtDark=skin, pants=skin;
 const shoeMat=new THREE.MeshStandardMaterial({color:0xc8c4ba,roughness:.5});
 const jointMat=new THREE.MeshStandardMaterial({color:0xd4d0c7,roughness:.38});
 const joints=Array.from({length:16},()=>new THREE.Object3D());joints.forEach(j=>reflection.add(j));
+const initial=[[0,1.08,0],[-.29,.78,0],[-.49,.42,0],[-.54,.08,0],[.29,.78,0],[.49,.42,0],[.54,.08,0],[-.17,-.02,0],[-.19,-.57,0],[-.20,-1.08,0],[.17,-.02,0],[.19,-.57,0],[.20,-1.08,0],[0,.78,0],[0,-.02,0],[0,1,0]];
+initial.forEach((v,i)=>joints[i].position.set(...v));
 function capsuleBetween(a,b,r,material){const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(r,.35,6,14),material);reflection.add(mesh);return {mesh,a,b}}
-const segments=[
- capsuleBetween(15,0,.075,skin),capsuleBetween(13,15,.16,skin),capsuleBetween(13,14,.13,skin),
- capsuleBetween(1,2,.066,skin),capsuleBetween(2,3,.047,skin),capsuleBetween(4,5,.066,skin),capsuleBetween(5,6,.047,skin),
- capsuleBetween(7,8,.085,skin),capsuleBetween(8,9,.062,skin),capsuleBetween(10,11,.085,skin),capsuleBetween(11,12,.062,skin),capsuleBetween(7,10,.085,skin)
-];
+const segments=[capsuleBetween(15,0,.065,skin),capsuleBetween(13,15,.105,skin),capsuleBetween(13,14,.105,skin),capsuleBetween(1,2,.075,skin),capsuleBetween(2,3,.055,skin),capsuleBetween(4,5,.075,skin),capsuleBetween(5,6,.055,skin),capsuleBetween(7,8,.095,skin),capsuleBetween(8,9,.068,skin),capsuleBetween(10,11,.095,skin),capsuleBetween(11,12,.068,skin)];
 function fitSegment(seg){const A=joints[seg.a].position,B=joints[seg.b].position,d=new THREE.Vector3().subVectors(B,A);seg.mesh.position.copy(A).add(B).multiplyScalar(.5);seg.mesh.scale.set(1,Math.max(.12,d.length()/.35),1);seg.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.lengthSq()>.00001?d.normalize():new THREE.Vector3(0,1,0))}
-const head=new THREE.Mesh(new THREE.SphereGeometry(.19,24,20),skin);head.scale.set(.86,1.12,.82);reflection.add(head);
-const neck=new THREE.Mesh(new THREE.CylinderGeometry(.072,.09,.19,16),skin);reflection.add(neck);
-const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.205,.48,8,18),skin);torso.scale.set(1.2,1.12,.76);reflection.add(torso);
-const chest=new THREE.Mesh(new THREE.SphereGeometry(.235,20,16),skin);chest.scale.set(1.18,.68,.82);reflection.add(chest);
-const waist=new THREE.Mesh(new THREE.CylinderGeometry(.135,.17,.22,18),skin);reflection.add(waist);
-const pelvis=new THREE.Mesh(new THREE.SphereGeometry(.205,20,16),skin);pelvis.scale.set(1.22,.72,.82);reflection.add(pelvis);
-const groin=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),skin);groin.scale.set(.82,.9,.72);reflection.add(groin);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.185,24,20),skin);head.scale.set(.92,1.08,.88);reflection.add(head);
+const neck=new THREE.Mesh(new THREE.CylinderGeometry(.065,.075,.18,18),skin);reflection.add(neck);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.40,8,18),skin);torso.scale.set(1.25,1.08,.78);reflection.add(torso);
+const chest=new THREE.Mesh(new THREE.SphereGeometry(.215,20,16),skin);chest.scale.set(1.22,.62,.78);reflection.add(chest);
+const waist=new THREE.Mesh(new THREE.CylinderGeometry(.115,.145,.20,18),skin);reflection.add(waist);
+const pelvis=new THREE.Mesh(new THREE.SphereGeometry(.19,20,16),skin);pelvis.scale.set(1.2,.72,.82);reflection.add(pelvis);
+const groin=new THREE.Mesh(new THREE.SphereGeometry(.055,14,10),skin);groin.scale.set(.85,.9,.7);reflection.add(groin);
 const shoulderPads=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.105,18,14),jointMat);reflection.add(m);return m});
-const palms=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.09,16,12),skin);m.scale.set(.78,1.05,.42);reflection.add(m);return m});
-const fingers=[];
-for(let side=0;side<2;side++)for(let f=0;f<5;f++){const len=[.105,.14,.15,.13,.095][f],spread=(f-2)*.035,upper=new THREE.Mesh(new THREE.CapsuleGeometry(.018,len*.5,3,8),skin),tip=new THREE.Mesh(new THREE.SphereGeometry(.019,8,6),skin);reflection.add(upper,tip);fingers.push({side,f,len,spread,upper,tip})}
-const feet=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.105,16,10),shoeMat);m.scale.set(.72,.48,1.35);reflection.add(m);return m});
-const jointSpheres=[1,2,3,4,5,6,7,8,9,10,11,12].map(i=>{const m=new THREE.Mesh(new THREE.SphereGeometry([1,4,7,10].includes(i)?.105:.072,16,12),jointMat);reflection.add(m);return {index:i,mesh:m}});
+const palms=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),skin);m.scale.set(.78,1.05,.48);reflection.add(m);return m});
+const fingers=[];for(let side=0;side<2;side++)for(let f=0;f<5;f++){const len=[.09,.12,.13,.115,.085][f],spread=(f-2)*.03,upper=new THREE.Mesh(new THREE.CapsuleGeometry(.014,len*.5,3,8),skin),tip=new THREE.Mesh(new THREE.SphereGeometry(.015,8,6),skin);reflection.add(upper,tip);fingers.push({side,len,spread,upper,tip})}
+const feet=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.13,.09,.27),shoeMat);reflection.add(m);return m});
+const jointSpheres=[1,2,3,4,5,6,7,8,9,10,11,12].map(i=>{const m=new THREE.Mesh(new THREE.SphereGeometry([1,4,7,10].includes(i)?.095:.061,16,12),jointMat);reflection.add(m);return {index:i,mesh:m}});
 function updateReflection(p){
- const map=[p.nose,p.leftShoulder,p.leftElbow,p.leftWrist,p.rightShoulder,p.rightElbow,p.rightWrist,p.leftHip,p.leftKnee,p.leftAnkle,p.rightHip,p.rightKnee,p.rightAnkle];
- map.forEach((v,i)=>{if(v)joints[i].position.set((.5-v.x)*2,(.52-v.y)*2.55,.02)});
+ if(p){const map=[p.nose,p.leftShoulder,p.leftElbow,p.leftWrist,p.rightShoulder,p.rightElbow,p.rightWrist,p.leftHip,p.leftKnee,p.leftAnkle,p.rightHip,p.rightKnee,p.rightAnkle];map.forEach((v,i)=>{if(v)joints[i].position.set((.5-v.x)*1.75,(.52-v.y)*2.35,.02)})}
  const shoulder=joints[1].position.clone().add(joints[4].position).multiplyScalar(.5),hip=joints[7].position.clone().add(joints[10].position).multiplyScalar(.5);
  joints[13].position.copy(shoulder);joints[14].position.copy(hip);joints[15].position.copy(shoulder).lerp(joints[0].position,.72);
  segments.forEach(fitSegment);jointSpheres.forEach(({index,mesh})=>mesh.position.copy(joints[index].position));
- const axis=shoulder.clone().sub(hip);torso.position.copy(shoulder).lerp(hip,.48);torso.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.clone().normalize());
- chest.position.copy(shoulder);chest.quaternion.copy(torso.quaternion);waist.position.copy(shoulder).lerp(hip,.66);waist.quaternion.copy(torso.quaternion);pelvis.position.copy(hip);
- groin.position.copy(hip).add(new THREE.Vector3(0,-.105,.075));head.position.copy(joints[0].position).add(new THREE.Vector3(0,.19,.015));
- head.rotation.z=Math.atan2(joints[4].position.y-joints[1].position.y,joints[4].position.x-joints[1].position.x)*.22;neck.position.copy(joints[15].position).lerp(head.position,.35);
- shoulderPads[0].position.copy(joints[1].position);shoulderPads[1].position.copy(joints[4].position);
- for(let side=0;side<2;side++){
-  const wrist=joints[side===0?3:6].position,elbow=joints[side===0?2:5].position,palm=palms[side];palm.position.copy(wrist);palm.position.x+=(side===0?-.055:.055);palm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),wrist.clone().sub(elbow).normalize());
-  for(const item of fingers){if(item.side!==side)continue;const dir=new THREE.Vector3(side===0?-.12:.12,-.9,.08).add(new THREE.Vector3(item.spread,0,0)).normalize(),base=palm.position.clone().add(new THREE.Vector3(item.spread,-.035,.005)),tip=base.clone().addScaledVector(dir,item.len);item.upper.position.copy(base).add(tip).multiplyScalar(.5);item.upper.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tip.clone().sub(base).normalize());item.upper.scale.y=Math.max(.5,item.len/.12);item.tip.position.copy(tip)}
-  const ankle=joints[side===0?9:12];feet[side].position.copy(ankle.position);feet[side].position.y-=.075;
- }
+ const axis=shoulder.clone().sub(hip),mid=shoulder.clone().lerp(hip,.5);torso.position.copy(mid);torso.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.clone().normalize());
+ chest.position.copy(shoulder).lerp(hip,.18);chest.quaternion.copy(torso.quaternion);waist.position.copy(shoulder).lerp(hip,.68);waist.quaternion.copy(torso.quaternion);pelvis.position.copy(hip);
+ groin.position.copy(hip).add(new THREE.Vector3(0,-.09,.065));head.position.copy(joints[0].position).add(new THREE.Vector3(0,.18,.015));head.rotation.z=Math.atan2(joints[4].position.y-joints[1].position.y,joints[4].position.x-joints[1].position.x)*.18;
+ neck.position.copy(joints[15].position).lerp(head.position,.38);shoulderPads[0].position.copy(joints[1].position);shoulderPads[1].position.copy(joints[4].position);
+ for(let side=0;side<2;side++){const wrist=joints[side===0?3:6].position,elbow=joints[side===0?2:5].position,palm=palms[side];palm.position.copy(wrist);palm.position.x+=(side===0?-.045:.045);palm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),wrist.clone().sub(elbow).normalize());for(const item of fingers){if(item.side!==side)continue;const dir=new THREE.Vector3(side===0?-.12:.12,-.9,.08).add(new THREE.Vector3(item.spread,0,0)).normalize(),base=palm.position.clone().add(new THREE.Vector3(item.spread,-.03,.005)),tip=base.clone().addScaledVector(dir,item.len);item.upper.position.copy(base).add(tip).multiplyScalar(.5);item.upper.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tip.clone().sub(base).normalize());item.tip.position.copy(tip)}const ankle=joints[side===0?9:12];feet[side].position.copy(ankle.position);feet[side].position.y-=.055}
 }
+updateReflection({});
 const keys={};let playing=false,vr=false,webxrActive=false,yaw=0,pitch=0,vel={x:0,z:0},last={x:0,y:0},peer=null,conn=null,gyroActive=false,gyroBase=null,screenAngle=0,lsvrMove=null;
 function begin(){menu.classList.add('hidden');connect.classList.add('hidden');['cross','hint','move','actions'].forEach(id=>$('#'+id).classList.remove('hidden'));playing=true;status.textContent='PARQUE ABERTO • aproveite o passeio';}
 $('#start').onclick=()=>{document.body.classList.remove('vr-mode');vr=false;begin()};$('#openPair').onclick=()=>{menu.classList.add('hidden');connect.classList.remove('hidden');openBoundRoom()};async function activateGyro(){try{if(typeof DeviceOrientationEvent==='undefined')throw Error('Sensor indisponível');if(typeof DeviceOrientationEvent.requestPermission==='function'){const permission=await DeviceOrientationEvent.requestPermission();if(permission!=='granted')throw Error('Permissão negada')}gyroBase=null;gyroActive=true;screenAngle=screen.orientation?.angle||0;addEventListener('deviceorientation',e=>{if(!gyroActive||e.beta===null)return;const alpha=THREE.MathUtils.degToRad(e.alpha||0),beta=THREE.MathUtils.degToRad(e.beta||0),gamma=THREE.MathUtils.degToRad(e.gamma||0);const orient=THREE.MathUtils.degToRad(screen.orientation?.angle||0);const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(beta,gamma,-alpha,'YXZ'));const zee=new THREE.Vector3(0,0,1);const q0=new THREE.Quaternion().setFromAxisAngle(zee,-orient);const q1=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-Math.PI/2);q.multiply(q1).multiply(q0);const euler=new THREE.Euler().setFromQuaternion(q,'YXZ');if(!gyroBase)gyroBase={yaw:euler.y,pitch:euler.x};yaw=THREE.MathUtils.euclideanModulo(-(euler.y-gyroBase.yaw)+Math.PI,Math.PI*2)-Math.PI;pitch=THREE.MathUtils.clamp(euler.x-gyroBase.pitch,-1.35,1.35)});status.textContent='MODO VR • giroscópio calibrado'}catch(e){gyroActive=false;status.textContent='MODO VR • giroscópio indisponível: '+e.message}}
