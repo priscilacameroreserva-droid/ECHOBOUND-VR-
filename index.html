@@ -29,6 +29,7 @@ window.addEventListener('unhandledrejection',function(e){if(!window.__boundModul
 </script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { Reflector } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Reflector.js';
 const $=s=>document.querySelector(s),status=$('#status'),menu=$('#menu'),connect=$('#connect');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91d7f5);scene.fog=new THREE.Fog(0xb5e4d5,24,75);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,120);const playerRig=new THREE.Group();scene.add(playerRig);playerRig.add(camera);camera.position.set(0,1.65,0);
@@ -42,14 +43,15 @@ const materialCache=new Map();function sharedMat(color){if(!materialCache.has(co
 function tree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);const t=new THREE.Mesh(new THREE.CylinderGeometry(.16,.28,2.7,9),trunk);t.position.y=1.35;t.castShadow=true;g.add(t);for(let i=0;i<6;i++){const a=i*Math.PI*2/6;const c=new THREE.Mesh(new THREE.SphereGeometry(.9,12,10),i%2?leaf:leaf2);c.position.set(Math.cos(a)*.48,2.65+(i%3)*.32,Math.sin(a)*.42);c.scale.set(1.15,1,.95);c.castShadow=true;g.add(c)}sphere(g,0,3.2,0,1.05,0x3e9948,[1.2,1.1,1.1]);scene.add(g);return g}
 for(let i=0;i<14;i++){const side=i%2?1:-1;tree(side*(5.5+(i%4)*2),-i*3.4-2,.8+(i%3)*.16)}
 // Cenário leve: apenas gramado e árvores. Sem pessoas, bancos, flores, pássaros ou nuvens.
-// Mirror standing in front of player
+// Espelho físico funcional: superfície refletora real, moldura metálica fina.
 const mirror=new THREE.Group();mirror.position.set(0,1.65,-3.8);scene.add(mirror);
-const frame=new THREE.Mesh(new THREE.BoxGeometry(2.5,3.25,.16),mat(0x765238));mirror.add(frame);
-const glass=new THREE.Mesh(new THREE.PlaneGeometry(2.28,3.02),new THREE.MeshBasicMaterial({color:0x8fcbd0,transparent:true,opacity:.34,side:THREE.DoubleSide}));glass.position.z=.09;mirror.add(glass);
-const rim=new THREE.Mesh(new THREE.BoxGeometry(2.35,3.1,.035),new THREE.MeshBasicMaterial({color:0xc9a56b}));rim.position.z=.18;mirror.add(rim);
-const mirrorLabel=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.13),new THREE.MeshBasicMaterial({color:0xe7fbff}));mirrorLabel.position.set(0,1.43,.2);mirror.add(mirrorLabel);
-// Avatar humanoide de corpo inteiro: cabeça, tronco e membros acompanham os pontos do LSVR.
-const reflection=new THREE.Group();reflection.position.set(0,-.18,.23);mirror.add(reflection);
+const mirrorBack=new THREE.Mesh(new THREE.BoxGeometry(2.48,3.22,.12),mat(0x26323a,.28));mirror.add(mirrorBack);
+const mirrorSurface=new Reflector(new THREE.PlaneGeometry(2.34,3.08),{clipBias:.003,textureWidth:1024,textureHeight:1024,color:0xb8c6cc});
+mirrorSurface.position.z=.071;mirror.add(mirrorSurface);
+const chrome=new THREE.MeshStandardMaterial({color:0xb9c7ce,metalness:.92,roughness:.19});
+for(const [x,y,w,h] of [[0,1.58,2.48,.055],[0,-1.58,2.48,.055],[-1.21,0,.055,3.2],[1.21,0,.055,3.2]]){const rail=new THREE.Mesh(new THREE.BoxGeometry(w,h,.09),chrome);rail.position.set(x,y,.105);mirror.add(rail)}
+// Avatar real colocado diante do espelho; o Reflector calcula o reflexo da malha 3D.
+const reflection=new THREE.Group();reflection.position.set(0,-.18,.62);mirror.add(reflection);
 const skin=new THREE.MeshStandardMaterial({color:0xd9a27c,roughness:.72});const shirt=new THREE.MeshStandardMaterial({color:0x21a9bd,roughness:.65});const pants=new THREE.MeshStandardMaterial({color:0x263c68,roughness:.8});
 const joints=[];const bones=[];function joint(){const m=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),skin);reflection.add(m);joints.push(m);return m}for(let i=0;i<13;i++)joint();
 const head=new THREE.Mesh(new THREE.SphereGeometry(.19,20,16),skin);reflection.add(head);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.55,5,12),shirt);reflection.add(torso);const pelvis=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),pants);reflection.add(pelvis);
@@ -106,7 +108,7 @@ const move=$('#move'),stick=$('#stick');let drag=false;move.addEventListener('po
 let audio=null,birdTimer=null;function birdsong(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const chirp=()=>{if(!playing)return;const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(1900+Math.random()*900,audio.currentTime);o.frequency.exponentialRampToValueAtTime(1100+Math.random()*500,audio.currentTime+.12);g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(.035,audio.currentTime+.025);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.18);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.2)};birdTimer=setInterval(()=>{if(Math.random()>.25)chirp()},420)}catch(e){}}
 const oldBegin=begin;$('#start').onclick=()=>{oldBegin();birdsong()};const oldVr=$('#vr').onclick;$('#vr').onclick=async()=>{await oldVr();birdsong()};
 let lastBirdUpdate=0;
-const leftEye=camera.clone(),rightEye=camera.clone();
+const leftEye=camera.clone(),rightEye=camera.clone();playerRig.add(leftEye,rightEye);
 function loop(t){
  if(playing){
   camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
@@ -115,11 +117,14 @@ function loop(t){
   if(!lsvrMove){playerRig.position.addScaledVector(forward,-vel.z*.075);playerRig.position.addScaledVector(right,vel.x*.075);}
   playerRig.position.x=THREE.MathUtils.clamp(playerRig.position.x,-11,11);playerRig.position.z=THREE.MathUtils.clamp(playerRig.position.z,-48,8);
  }
- if(!webxrActive){
-  if(vr){
+ if(webxrActive){
+  // No modo WebXR, render() é obrigatório em cada frame; o Three.js separa as duas vistas do headset.
+  renderer.render(scene,camera);
+ }else if(vr){
    const half=Math.floor(innerWidth/2),aspect=half/innerHeight;
    renderer.setScissorTest(true);
-   leftEye.copy(camera);rightEye.copy(camera);
+   leftEye.position.copy(camera.position);rightEye.position.copy(camera.position);
+   leftEye.quaternion.copy(camera.quaternion);rightEye.quaternion.copy(camera.quaternion);
    leftEye.aspect=rightEye.aspect=aspect;
    leftEye.position.x-=.032;rightEye.position.x+=.032;
    leftEye.updateProjectionMatrix();rightEye.updateProjectionMatrix();
