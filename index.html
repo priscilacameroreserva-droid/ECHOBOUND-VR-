@@ -118,10 +118,10 @@ function makeNewKey(attempt=0){
  const code=String(Math.floor(Math.random()*10000)).padStart(4,'0');
  $('#roomKey').textContent='…';$('#pairmsg').textContent='Criando chave segura…';
  try{
-  const candidate=new Peer('lsvr-game-'+code,{debug:1,secure:true,host:'0.peerjs.com',port:443,path:'/',key:'peerjs'});roomPeer=candidate;
+  const candidate=new Peer('lsvr-game-'+code,{debug:2,secure:true,host:'0.peerjs.com',port:443,path:'/'});roomPeer=candidate;
   candidate.on('open',()=>{
    activeRoomCode=code;$('#roomKey').textContent=code;
-   $('#pairmsg').textContent='CHAVE ATIVA • digite estes 4 números no LSVR';
+   $('#pairmsg').textContent='⭐ CHAVE ATIVA • digite estes 4 números no LSVR';
    status.textContent='BOUND PRONTO • chave '+code;
   });
   candidate.on('connection',c=>{
@@ -147,7 +147,7 @@ function makeNewKey(attempt=0){
   candidate.on('error',e=>{
    $('#pairmsg').textContent='Falha na chave ('+e.type+'). Gerando outra…';
    if(e.type==='unavailable-id'&&attempt<5){if(roomPeer===candidate)roomPeer=null;try{candidate.destroy()}catch(err){}setTimeout(()=>makeNewKey(attempt+1),350);}
-   else if(e.type!=='unavailable-id')$('#pairmsg').textContent='Falha PeerJS: '+e.type+'. Confira a internet e tente MUDAR CHAVE.';
+   else if(e.type!=='unavailable-id')$('#pairmsg').textContent='ERRO NO SERVIDOR: '+e.type+' • atualize a página e gere outra chave.';
   });
  }catch(e){
   $('#pairmsg').textContent='Não foi possível criar a chave: '+e.message;
