@@ -55,23 +55,23 @@ for(const [x,y,w,h] of [[0,1.58,2.48,.055],[0,-1.58,2.48,.055],[-1.21,0,.055,3.2
 const reflection=new THREE.Group();reflection.position.set(0,-.18,.62);mirror.add(reflection);
 // Boneco humanoide 3D estilo ragdoll: cabeça, pescoço, tronco, quadril,
  // braços, mãos com cinco dedos, pernas e pés. As articulações seguem o LSVR.
-const skin=new THREE.MeshStandardMaterial({color:0xc98e6b,roughness:.68});
-const shirt=new THREE.MeshStandardMaterial({color:0x16a6b7,roughness:.58});
-const shirtDark=new THREE.MeshStandardMaterial({color:0x087487,roughness:.62});
-const pants=new THREE.MeshStandardMaterial({color:0x263c68,roughness:.78});
-const shoeMat=new THREE.MeshStandardMaterial({color:0x17202d,roughness:.8});
+// Manequim humanoide articulado: plástico marfim liso, sem roupa ou rosto realista.
+const skin=new THREE.MeshStandardMaterial({color:0xe8e5dc,roughness:.42,metalness:.04});
+const shirt=skin, shirtDark=skin, pants=skin;
+const shoeMat=new THREE.MeshStandardMaterial({color:0xc8c4ba,roughness:.5});
+const jointMat=new THREE.MeshStandardMaterial({color:0xd4d0c7,roughness:.38});
 const joints=Array.from({length:13},()=>new THREE.Object3D());
 joints.forEach(j=>reflection.add(j));
 function capsuleBetween(a,b,r,material){
- const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(r,.35,5,12),material);reflection.add(mesh);
+ const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(r,.35,6,14),material);reflection.add(mesh);
  return {mesh,a,b};
 }
 const segments=[
- capsuleBetween(0,1,.075,skin), // neck
- capsuleBetween(1,2,.065,shirt),capsuleBetween(2,3,.052,skin),
- capsuleBetween(1,4,.065,shirt),capsuleBetween(4,5,.052,skin),
- capsuleBetween(1,7,.12,shirt),capsuleBetween(7,8,.105,pants),capsuleBetween(8,9,.068,pants),
- capsuleBetween(7,10,.07,pants),capsuleBetween(10,11,.105,pants),capsuleBetween(11,12,.068,pants)
+ capsuleBetween(0,1,.075,skin),
+ capsuleBetween(1,2,.068,skin),capsuleBetween(2,3,.052,skin),
+ capsuleBetween(1,4,.068,skin),capsuleBetween(4,5,.052,skin),
+ capsuleBetween(1,7,.145,skin),capsuleBetween(7,8,.105,skin),capsuleBetween(8,9,.072,skin),
+ capsuleBetween(7,10,.07,skin),capsuleBetween(10,11,.105,skin),capsuleBetween(11,12,.072,skin)
 ];
 function fitSegment(seg){
  const A=joints[seg.a].position,B=joints[seg.b].position,d=new THREE.Vector3().subVectors(B,A);
@@ -79,31 +79,11 @@ function fitSegment(seg){
  seg.mesh.scale.set(1,Math.max(.12,d.length()/.35),1);
  seg.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.lengthSq()>.00001?d.normalize():new THREE.Vector3(0,1,0));
 }
-const head=new THREE.Mesh(new THREE.SphereGeometry(.19,28,22),skin);head.scale.set(.88,1.12,.9);reflection.add(head);
-// Rosto completo voltado para o espelho: olhos, íris, sobrancelhas, nariz, boca e orelhas.
-const faceDark=new THREE.MeshStandardMaterial({color:0x30221f,roughness:.8});
-const eyeWhite=new THREE.MeshStandardMaterial({color:0xf8f5ec,roughness:.35});
-const irisMat=new THREE.MeshStandardMaterial({color:0x4a7890,roughness:.35});
-const lipMat=new THREE.MeshStandardMaterial({color:0x874f4a,roughness:.7});
-const hairMat=new THREE.MeshStandardMaterial({color:0x30251f,roughness:.92});
-const hair=new THREE.Mesh(new THREE.SphereGeometry(.194,24,18),hairMat);hair.scale.set(.91,.57,.94);hair.position.set(0,.105,.005);head.add(hair);
-function faceBall(x,y,z,rx,ry,rz,material){const m=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),material);m.position.set(x,y,z);m.scale.set(rx,ry,rz);head.add(m);return m}
-for(const side of [-1,1]){
- faceBall(side*.066,.025,-.157,.035,.027,.018,eyeWhite);
- faceBall(side*.066,.025,-.174,.014,.018,.009,irisMat);
- faceBall(side*.066,.025,-.181,.006,.011,.005,faceDark);
- faceBall(side*.066,.067,-.155,.043,.009,.012,hairMat);
- faceBall(side*.174,-.005,-.005,.035,.055,.035,skin);
-}
-faceBall(0,-.018,-.174,.026,.045,.026,skin);
-faceBall(-.012,-.045,-.192,.008,.006,.006,faceDark);
-faceBall(.012,-.045,-.192,.008,.006,.006,faceDark);
-faceBall(0,-.105,-.164,.043,.012,.012,lipMat);
-faceBall(0,-.119,-.161,.034,.006,.009,skin);
-const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.48,7,16),shirt);torso.scale.set(1.18,1.15,.72);reflection.add(torso);
-const chest=new THREE.Mesh(new THREE.SphereGeometry(.225,18,14),shirt);chest.scale.set(1.12,.7,.76);reflection.add(chest);
-const pelvis=new THREE.Mesh(new THREE.SphereGeometry(.22,18,14),pants);pelvis.scale.set(1.25,.72,.8);reflection.add(pelvis);
-const shoulderPads=[-1,1].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.105,16,12),shirt);reflection.add(m);return m});
+const head=new THREE.Mesh(new THREE.SphereGeometry(.2,28,22),skin);head.scale.set(.88,1.12,.9);reflection.add(head);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.48,8,18),skin);torso.scale.set(1.18,1.15,.76);reflection.add(torso);
+const chest=new THREE.Mesh(new THREE.SphereGeometry(.225,20,16),skin);chest.scale.set(1.15,.72,.8);reflection.add(chest);
+const pelvis=new THREE.Mesh(new THREE.SphereGeometry(.22,20,16),skin);pelvis.scale.set(1.25,.72,.82);reflection.add(pelvis);
+const shoulderPads=[-1,1].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.105,18,14),jointMat);reflection.add(m);return m});
 const palms=[-1,1].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.09,16,12),skin);m.scale.set(.78,1.05,.42);reflection.add(m);return m});
 const fingers=[];
 for(let side=0;side<2;side++)for(let f=0;f<5;f++){
@@ -113,10 +93,14 @@ for(let side=0;side<2;side++)for(let f=0;f<5;f++){
  reflection.add(upper,tip);fingers.push({side,f,len,spread,upper,tip});
 }
 const feet=[-1,1].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.105,16,10),shoeMat);m.scale.set(.72,.48,1.35);reflection.add(m);return m});
+const jointSpheres=[1,2,3,4,5,6,7,8,9,10,11,12].map(i=>{
+ const m=new THREE.Mesh(new THREE.SphereGeometry(i===7||i===10?.105:.072,16,12),jointMat);reflection.add(m);return {index:i,mesh:m};
+});
 function updateReflection(p){
  const map=[p.nose,p.leftShoulder,p.leftElbow,p.leftWrist,p.rightShoulder,p.rightElbow,p.rightWrist,p.leftHip,p.leftKnee,p.leftAnkle,p.rightHip,p.rightKnee,p.rightAnkle];
  map.forEach((v,i)=>{if(v)joints[i].position.set((.5-v.x)*2.0,(.52-v.y)*2.55,.02)});
  segments.forEach(fitSegment);
+ jointSpheres.forEach(({index,mesh})=>mesh.position.copy(joints[index].position));
  const shoulder=joints[1].position.clone().add(joints[4].position).multiplyScalar(.5);
  const hip=joints[7].position.clone().add(joints[10].position).multiplyScalar(.5);
  const bodyAxis=shoulder.clone().sub(hip);
@@ -125,6 +109,7 @@ function updateReflection(p){
  chest.position.copy(shoulder).lerp(hip,.22);chest.quaternion.copy(torso.quaternion);
  pelvis.position.copy(hip);
  head.position.copy(joints[0].position).add(new THREE.Vector3(0,.19,.015));
+ head.rotation.z=Math.atan2(joints[4].position.y-joints[1].position.y,joints[4].position.x-joints[1].position.x)*.22;
  shoulderPads[0].position.copy(joints[1].position);shoulderPads[1].position.copy(joints[4].position);
  for(let side=0;side<2;side++){
   const wrist=joints[side===0?3:6].position,elbow=joints[side===0?2:5].position;
