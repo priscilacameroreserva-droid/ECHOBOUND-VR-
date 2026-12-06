@@ -49,18 +49,32 @@ const glass=new THREE.Mesh(new THREE.PlaneGeometry(2.28,3.02),new THREE.MeshBasi
 const rim=new THREE.Mesh(new THREE.BoxGeometry(2.35,3.1,.035),new THREE.MeshBasicMaterial({color:0xc9a56b}));rim.position.z=.18;mirror.add(rim);
 const mirrorLabel=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.13),new THREE.MeshBasicMaterial({color:0xe7fbff}));mirrorLabel.position.set(0,1.43,.2);mirror.add(mirrorLabel);
 // Avatar humanoide de corpo inteiro: cabeça, tronco e membros acompanham os pontos do LSVR.
-const reflection=new THREE.Group();reflection.position.set(0,-1.35,.23);mirror.add(reflection);
+const reflection=new THREE.Group();reflection.position.set(0,-.18,.23);mirror.add(reflection);
 const skin=new THREE.MeshStandardMaterial({color:0xd9a27c,roughness:.72});const shirt=new THREE.MeshStandardMaterial({color:0x21a9bd,roughness:.65});const pants=new THREE.MeshStandardMaterial({color:0x263c68,roughness:.8});
 const joints=[];const bones=[];function joint(){const m=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),skin);reflection.add(m);joints.push(m);return m}for(let i=0;i<13;i++)joint();
 const head=new THREE.Mesh(new THREE.SphereGeometry(.19,20,16),skin);reflection.add(head);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.55,5,12),shirt);reflection.add(torso);const pelvis=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),pants);reflection.add(pelvis);
 const bonePairs=[[0,1],[1,2],[2,3],[1,4],[4,5],[5,6],[1,7],[7,8],[8,9],[7,10],[10,11],[11,12]];
 for(const [a,b] of bonePairs){const material=(a===1&&b===7)||a===7? pants:(a===0?skin:(a===1||a===4||a===2||a===5?skin: pants));const m=new THREE.Mesh(new THREE.CapsuleGeometry(.055,.35,4,8),material);reflection.add(m);bones.push({m,a,b})}
 function setBone(o,pts){const A=pts[o.a].position,B=pts[o.b].position,d=new THREE.Vector3().subVectors(B,A);o.m.position.copy(A).add(B).multiplyScalar(.5);o.m.scale.set(1,Math.max(.15,d.length()/.46),1);o.m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())}
-function updateReflection(p){const map=[p.nose,p.leftShoulder,p.leftElbow,p.leftWrist,p.rightShoulder,p.rightElbow,p.rightWrist,p.leftHip,p.leftKnee,p.leftAnkle,p.rightHip,p.rightKnee,p.rightAnkle];map.forEach((v,i)=>{if(!v)return;joints[i].position.set((.5-v.x)*2.0,(.85-v.y)*2.65,.03)});bones.forEach(b=>setBone(b,joints));head.position.copy(joints[0].position).add(new THREE.Vector3(0,.19,0));const shoulder=joints[1].position.clone().add(joints[4].position).multiplyScalar(.5),hip=joints[7].position.clone().add(joints[10].position).multiplyScalar(.5);torso.position.copy(shoulder).add(hip).multiplyScalar(.5);torso.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),shoulder.clone().sub(hip).normalize());pelvis.position.copy(hip)}
+function updateReflection(p){const map=[p.nose,p.leftShoulder,p.leftElbow,p.leftWrist,p.rightShoulder,p.rightElbow,p.rightWrist,p.leftHip,p.leftKnee,p.leftAnkle,p.rightHip,p.rightKnee,p.rightAnkle];map.forEach((v,i)=>{if(!v)return;joints[i].position.set((.5-v.x)*2.0,(.52-v.y)*2.55,.03)});bones.forEach(b=>setBone(b,joints));head.position.copy(joints[0].position).add(new THREE.Vector3(0,.19,0));const shoulder=joints[1].position.clone().add(joints[4].position).multiplyScalar(.5),hip=joints[7].position.clone().add(joints[10].position).multiplyScalar(.5);torso.position.copy(shoulder).add(hip).multiplyScalar(.5);torso.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),shoulder.clone().sub(hip).normalize());pelvis.position.copy(hip)}
 const keys={};let playing=false,vr=false,webxrActive=false,yaw=0,pitch=0,vel={x:0,z:0},last={x:0,y:0},peer=null,conn=null,gyroActive=false,gyroBase=null,screenAngle=0,lsvrMove=null;
 function begin(){menu.classList.add('hidden');connect.classList.add('hidden');['cross','hint','move','actions'].forEach(id=>$('#'+id).classList.remove('hidden'));playing=true;status.textContent='PARQUE ABERTO • aproveite o passeio';}
 $('#start').onclick=()=>{document.body.classList.remove('vr-mode');vr=false;begin()};$('#openPair').onclick=()=>{menu.classList.add('hidden');connect.classList.remove('hidden');openBoundRoom()};async function activateGyro(){try{if(typeof DeviceOrientationEvent==='undefined')throw Error('Sensor indisponível');if(typeof DeviceOrientationEvent.requestPermission==='function'){const permission=await DeviceOrientationEvent.requestPermission();if(permission!=='granted')throw Error('Permissão negada')}gyroBase=null;gyroActive=true;screenAngle=screen.orientation?.angle||0;addEventListener('deviceorientation',e=>{if(!gyroActive||e.beta===null)return;const alpha=THREE.MathUtils.degToRad(e.alpha||0),beta=THREE.MathUtils.degToRad(e.beta||0),gamma=THREE.MathUtils.degToRad(e.gamma||0);const orient=THREE.MathUtils.degToRad(screen.orientation?.angle||0);const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(beta,gamma,-alpha,'YXZ'));const zee=new THREE.Vector3(0,0,1);const q0=new THREE.Quaternion().setFromAxisAngle(zee,-orient);const q1=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-Math.PI/2);q.multiply(q1).multiply(q0);const euler=new THREE.Euler().setFromQuaternion(q,'YXZ');if(!gyroBase)gyroBase={yaw:euler.y,pitch:euler.x};yaw=THREE.MathUtils.euclideanModulo(-(euler.y-gyroBase.yaw)+Math.PI,Math.PI*2)-Math.PI;pitch=THREE.MathUtils.clamp(euler.x-gyroBase.pitch,-1.35,1.35)});status.textContent='MODO VR • giroscópio calibrado'}catch(e){gyroActive=false;status.textContent='MODO VR • giroscópio indisponível: '+e.message}}
-$('#vr').onclick=async()=>{begin();vr=true;status.textContent='PROCURANDO WEBXR…';if(!navigator.xr){status.textContent='WebXR não disponível neste navegador/dispositivo. O modo VR real exige suporte immersive-vr.';menu.classList.remove('hidden');return;}try{const supported=await navigator.xr.isSessionSupported('immersive-vr');if(!supported)throw new Error('Este aparelho/navegador não oferece uma sessão immersive-vr.');const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor','hand-tracking']});await renderer.xr.setSession(session);webxrActive=true;document.body.classList.add('webxr-mode');status.textContent='WEBXR IMERSIVO ATIVO';session.addEventListener('end',()=>{webxrActive=false;vr=false;document.body.classList.remove('webxr-mode','vr-mode');status.textContent='Sessão WebXR encerrada';menu.classList.remove('hidden')});}catch(e){vr=false;webxrActive=false;document.body.classList.remove('vr-mode');menu.classList.remove('hidden');status.textContent='Não foi possível iniciar WebXR: '+e.message;}};
+$('#vr').onclick=async()=>{
+ begin();vr=true;document.body.classList.add('vr-mode');status.textContent='MODO VR • preparando espelho nas duas lentes…';
+ if(!navigator.xr){await activateGyro();status.textContent='MODO VR ESTÉREO ATIVO • espelho nas duas lentes';return;}
+ try{
+  const supported=await navigator.xr.isSessionSupported('immersive-vr');
+  if(!supported)throw new Error('WebXR imersivo não suportado neste navegador');
+  const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor','hand-tracking']});
+  await renderer.xr.setSession(session);webxrActive=true;document.body.classList.add('webxr-mode');
+  status.textContent='WEBXR ATIVO • ESPELHO DO LSVR';
+  session.addEventListener('end',()=>{webxrActive=false;vr=false;document.body.classList.remove('webxr-mode','vr-mode');status.textContent='Sessão VR encerrada';menu.classList.remove('hidden')});
+ }catch(e){
+  webxrActive=false;vr=true;document.body.classList.remove('webxr-mode');document.body.classList.add('vr-mode');
+  await activateGyro();status.textContent='MODO VR ESTÉREO • ESPELHO ATIVO (WebXR indisponível)';
+ }
+};
 $('#back').onclick=()=>{connect.classList.add('hidden');menu.classList.remove('hidden')};
 let activeRoomCode='',keyPeers=[];
 function makeNewKey(){
@@ -91,7 +105,32 @@ const move=$('#move'),stick=$('#stick');let drag=false;move.addEventListener('po
 // Tiny birdsong synthesized locally after the player starts the experience.
 let audio=null,birdTimer=null;function birdsong(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const chirp=()=>{if(!playing)return;const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(1900+Math.random()*900,audio.currentTime);o.frequency.exponentialRampToValueAtTime(1100+Math.random()*500,audio.currentTime+.12);g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(.035,audio.currentTime+.025);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.18);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.2)};birdTimer=setInterval(()=>{if(Math.random()>.25)chirp()},420)}catch(e){}}
 const oldBegin=begin;$('#start').onclick=()=>{oldBegin();birdsong()};const oldVr=$('#vr').onclick;$('#vr').onclick=async()=>{await oldVr();birdsong()};
-let lastBirdUpdate=0;function loop(t){const time=t*.001;if(t-lastBirdUpdate>80){lastBirdUpdate=t;birds.forEach(b=>{b.g.position.x+=Math.sin(time*b.speed+b.phase)*.002;b.g.position.z+=Math.cos(time*b.speed*.7+b.phase)*.003;b.g.position.y+=Math.sin(time*2+b.phase)*.002;b.pivotL.rotation.z=Math.sin(time*12+b.phase)*.65;b.pivotR.rotation.z=-Math.sin(time*12+b.phase)*.65});}if(playing){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;if(lsvrMove){const targetX=THREE.MathUtils.clamp(lsvrMove.x*3.2,-9,9),targetZ=THREE.MathUtils.clamp(-lsvrMove.z*5,-42,7);playerRig.position.x+=(targetX-playerRig.position.x)*.12;playerRig.position.z+=(targetZ-playerRig.position.z)*.12;}const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));if(!lsvrMove){playerRig.position.addScaledVector(forward,-vel.z*.075);playerRig.position.addScaledVector(right,vel.x*.075);}playerRig.position.x=THREE.MathUtils.clamp(playerRig.position.x,-11,11);playerRig.position.z=THREE.MathUtils.clamp(playerRig.position.z,-48,8)}if(!webxrActive){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}renderer.render(scene,camera);}
+let lastBirdUpdate=0;
+const leftEye=camera.clone(),rightEye=camera.clone();
+function loop(t){
+ if(playing){
+  camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+  if(lsvrMove){const targetX=THREE.MathUtils.clamp(lsvrMove.x*3.2,-9,9),targetZ=THREE.MathUtils.clamp(-lsvrMove.z*5,-42,7);playerRig.position.x+=(targetX-playerRig.position.x)*.12;playerRig.position.z+=(targetZ-playerRig.position.z)*.12;}
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  if(!lsvrMove){playerRig.position.addScaledVector(forward,-vel.z*.075);playerRig.position.addScaledVector(right,vel.x*.075);}
+  playerRig.position.x=THREE.MathUtils.clamp(playerRig.position.x,-11,11);playerRig.position.z=THREE.MathUtils.clamp(playerRig.position.z,-48,8);
+ }
+ if(!webxrActive){
+  if(vr){
+   const half=Math.floor(innerWidth/2),aspect=half/innerHeight;
+   renderer.setScissorTest(true);
+   leftEye.copy(camera);rightEye.copy(camera);
+   leftEye.aspect=rightEye.aspect=aspect;
+   leftEye.position.x-=.032;rightEye.position.x+=.032;
+   leftEye.updateProjectionMatrix();rightEye.updateProjectionMatrix();
+   renderer.setViewport(0,0,half,innerHeight);renderer.setScissor(0,0,half,innerHeight);renderer.render(scene,leftEye);
+   renderer.setViewport(half,0,innerWidth-half,innerHeight);renderer.setScissor(half,0,innerWidth-half,innerHeight);renderer.render(scene,rightEye);
+   renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);
+  }else{
+   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.render(scene,camera);
+  }
+ }
+}
 window.__boundModuleReady=true;status.textContent='SISTEMA PRONTO • BOUND VR';
 renderer.setAnimationLoop(loop);addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);if(!webxrActive){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}});
 </script></body></html>
