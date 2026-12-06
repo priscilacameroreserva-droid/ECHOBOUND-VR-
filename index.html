@@ -71,7 +71,7 @@ const segments=[
  capsuleBetween(1,2,.085,shirt),capsuleBetween(2,3,.07,shirtDark),
  capsuleBetween(1,4,.085,shirt),capsuleBetween(4,5,.07,shirtDark),
  capsuleBetween(1,7,.12,shirt),capsuleBetween(7,8,.095,pants),capsuleBetween(8,9,.075,pants),
- capsuleBetween(7,10,.095,pants),capsuleBetween(10,11,.075,pants)
+ capsuleBetween(7,10,.07,pants),capsuleBetween(10,11,.095,pants),capsuleBetween(11,12,.075,pants)
 ];
 function fitSegment(seg){
  const A=joints[seg.a].position,B=joints[seg.b].position,d=new THREE.Vector3().subVectors(B,A);
