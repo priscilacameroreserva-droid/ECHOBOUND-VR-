@@ -115,13 +115,13 @@ function makeNewKey(attempt=0){
  if(roomPeer){try{roomPeer.destroy()}catch(e){}roomPeer=null}
  keyPeers.forEach(item=>{try{item.peer.destroy()}catch(e){}});
  keyPeers=[];
- const code=String(Math.floor(Math.random()*1000)).padStart(3,'0');
+ const code=String(Math.floor(Math.random()*10000)).padStart(4,'0');
  $('#roomKey').textContent='…';$('#pairmsg').textContent='Criando chave segura…';
  try{
   const candidate=new Peer('lsvr-game-'+code,{debug:1});roomPeer=candidate;
   candidate.on('open',()=>{
    activeRoomCode=code;$('#roomKey').textContent=code;
-   $('#pairmsg').textContent='CHAVE ATIVA • digite estes 3 números no LSVR';
+   $('#pairmsg').textContent='CHAVE ATIVA • digite estes 4 números no LSVR';
    status.textContent='BOUND PRONTO • chave '+code;
   });
   candidate.on('connection',c=>{
