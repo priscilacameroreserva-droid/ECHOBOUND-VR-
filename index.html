@@ -9,7 +9,7 @@
 <div id="boundConnection">LSVR DESCONECTADO</div><div id="hud"><div class="top"><div class="brand">BOUND <span style="color:#fff">VR</span></div><div class="pill">PARQUE VIVO • BUILD 1.1</div></div><div id="status">SISTEMA: aguardando inicialização</div><div id="cross" class="hidden"></div><div id="hint" class="hidden">Arraste para olhar • controle à esquerda para passear • A para interagir</div>
 <div id="move" class="hidden"><div id="stick"></div></div><div id="actions" class="hidden"><button id="act">A</button><button id="jump">↑</button></div>
 <div id="menu" class="panel"><div style="font-size:12px;letter-spacing:.3em;color:#56eaff;margin-bottom:12px">SEU REFÚGIO NA NATUREZA</div><h1>BOUND</h1><p>Um parque tranquilo, passarinhos cantando, árvores ao vento e um espelho mágico para ver seus movimentos em tempo real.</p><button class="btn" id="start">INICIAR JOGO</button><button class="btn alt" id="vr">MODO VR</button><button class="btn alt" id="openPair">CONECTAR LSVR TRACKING</button><p style="font-size:11px">Compatível com tela móvel, giroscópio e visor VR Box.</p></div>
-<div id="connect" class="panel hidden"><h2 style="color:#aafaff">CHAVE DO BOUND VR</h2><p>Digite no LSVR a chave de 3 dígitos que estiver aparecendo aqui.</p><div id="roomKey" style="font-size:58px;font-weight:950;letter-spacing:.35em;color:#55efff;text-shadow:0 0 22px #00dfff;margin:18px 0">---</div><p id="pairmsg">Gerando chave automática…</p><p style="font-size:11px;color:#9bbac5">A chave muda sozinha. A chave anterior continua válida por alguns segundos.</p><button class="btn alt" id="back">VOLTAR</button></div>
+<div id="connect" class="panel hidden"><h2 style="color:#aafaff">CHAVE DO BOUND VR</h2><p>Digite no LSVR a chave de 3 dígitos que estiver aparecendo aqui.</p><div id="roomKey" style="font-size:58px;font-weight:950;letter-spacing:.35em;color:#55efff;text-shadow:0 0 22px #00dfff;margin:18px 0">---</div><p id="pairmsg">Gerando chave automática…</p><p style="font-size:11px;color:#9bbac5">A chave fica fixa. Só muda quando você apertar o botão abaixo.</p><button class="btn" id="changeKey">MUDAR CHAVE</button><button class="btn alt" id="back">VOLTAR</button></div>
 </div><div id="lensMask" aria-hidden="true"><i></i><i></i></div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
@@ -62,22 +62,28 @@ function begin(){menu.classList.add('hidden');connect.classList.add('hidden');['
 $('#start').onclick=()=>{document.body.classList.remove('vr-mode');vr=false;begin()};$('#openPair').onclick=()=>{menu.classList.add('hidden');connect.classList.remove('hidden');openBoundRoom()};async function activateGyro(){try{if(typeof DeviceOrientationEvent==='undefined')throw Error('Sensor indisponível');if(typeof DeviceOrientationEvent.requestPermission==='function'){const permission=await DeviceOrientationEvent.requestPermission();if(permission!=='granted')throw Error('Permissão negada')}gyroBase=null;gyroActive=true;screenAngle=screen.orientation?.angle||0;addEventListener('deviceorientation',e=>{if(!gyroActive||e.beta===null)return;const alpha=THREE.MathUtils.degToRad(e.alpha||0),beta=THREE.MathUtils.degToRad(e.beta||0),gamma=THREE.MathUtils.degToRad(e.gamma||0);const orient=THREE.MathUtils.degToRad(screen.orientation?.angle||0);const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(beta,gamma,-alpha,'YXZ'));const zee=new THREE.Vector3(0,0,1);const q0=new THREE.Quaternion().setFromAxisAngle(zee,-orient);const q1=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-Math.PI/2);q.multiply(q1).multiply(q0);const euler=new THREE.Euler().setFromQuaternion(q,'YXZ');if(!gyroBase)gyroBase={yaw:euler.y,pitch:euler.x};yaw=THREE.MathUtils.euclideanModulo(-(euler.y-gyroBase.yaw)+Math.PI,Math.PI*2)-Math.PI;pitch=THREE.MathUtils.clamp(euler.x-gyroBase.pitch,-1.35,1.35)});status.textContent='MODO VR • giroscópio calibrado'}catch(e){gyroActive=false;status.textContent='MODO VR • giroscópio indisponível: '+e.message}}
 $('#vr').onclick=async()=>{begin();vr=true;status.textContent='PROCURANDO WEBXR…';if(!navigator.xr){status.textContent='WebXR não disponível neste navegador/dispositivo. O modo VR real exige suporte immersive-vr.';menu.classList.remove('hidden');return;}try{const supported=await navigator.xr.isSessionSupported('immersive-vr');if(!supported)throw new Error('Este aparelho/navegador não oferece uma sessão immersive-vr.');const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor','hand-tracking']});await renderer.xr.setSession(session);webxrActive=true;document.body.classList.add('webxr-mode');status.textContent='WEBXR IMERSIVO ATIVO';session.addEventListener('end',()=>{webxrActive=false;vr=false;document.body.classList.remove('webxr-mode','vr-mode');status.textContent='Sessão WebXR encerrada';menu.classList.remove('hidden')});}catch(e){vr=false;webxrActive=false;document.body.classList.remove('vr-mode');menu.classList.remove('hidden');status.textContent='Não foi possível iniciar WebXR: '+e.message;}};
 $('#back').onclick=()=>{connect.classList.add('hidden');menu.classList.remove('hidden')};
-let activeRoomCode='',keyPeers=[],keyTimer=null;
-function openBoundRoom(){
+let activeRoomCode='',keyPeers=[];
+function makeNewKey(){
  const code=String(Math.floor(Math.random()*1000)).padStart(3,'0');
- $('#pairmsg').textContent='Preparando a próxima chave…';
+ $('#roomKey').textContent='…';$('#pairmsg').textContent='Criando chave…';
  try{
-  const roomPeer=new Peer('lsvr-game-'+code,{debug:0});
-  const entry={code,peer:roomPeer,created:Date.now()};keyPeers.push(entry);
-  roomPeer.on('open',()=>{activeRoomCode=code;$('#roomKey').textContent=code;$('#pairmsg').textContent='CHAVE ATIVA • digite no LSVR agora';status.textContent='BOUND PRONTO • chave '+code;});
-  roomPeer.on('connection',c=>{conn=c;c.on('open',()=>{$('#pairmsg').textContent='LSVR CONECTADO • aguardando rastreamento corporal';status.textContent='LSVR CONECTADO';$('#boundConnection').textContent='LSVR CONECTADO';$('#boundConnection').classList.add('connected');});c.on('data',data=>{if(data?.pose){updateReflection(data.pose);if(data.locomotion)lsvrMove=data.locomotion;status.textContent='LSVR ATIVO • espelho recebendo movimentos';}});c.on('close',()=>{$('#pairmsg').textContent='LSVR desconectado. Aguarde a próxima chave e conecte novamente.';status.textContent='LSVR DESCONECTADO';$('#boundConnection').textContent='LSVR DESCONECTADO';$('#boundConnection').classList.remove('connected');});});
-  roomPeer.on('error',e=>{if(activeRoomCode===code)$('#pairmsg').textContent='Gerando outra chave…';});
-  keyPeers=keyPeers.filter(item=>{if(Date.now()-item.created>20000){try{item.peer.destroy()}catch(e){}return false}return true;});
- }catch(e){$('#pairmsg').textContent='Não foi possível abrir a sala: '+e.message;}
+  const roomPeer=new Peer('lsvr-game-'+code,{debug:0}),entry={code,peer:roomPeer,created:Date.now()};
+  keyPeers.push(entry);
+  roomPeer.on('open',()=>{
+   activeRoomCode=code;$('#roomKey').textContent=code;$('#pairmsg').textContent='CHAVE ATIVA • digite no LSVR agora';status.textContent='BOUND PRONTO • chave '+code;
+   keyPeers=keyPeers.filter(item=>{if(item!==entry&&Date.now()-item.created>20000){try{item.peer.destroy()}catch(e){}return false}return true});
+  });
+  roomPeer.on('connection',c=>{
+   conn=c;c.on('open',()=>{$('#pairmsg').textContent='LSVR CONECTADO • aguardando INICIAR RASTREAMENTO';status.textContent='LSVR CONECTADO';$('#boundConnection').textContent='LSVR CONECTADO';$('#boundConnection').classList.add('connected')});
+   c.on('data',data=>{if(data?.pose){updateReflection(data.pose);if(data.locomotion)lsvrMove=data.locomotion;status.textContent='LSVR ATIVO • espelho recebendo movimentos'}});
+   c.on('close',()=>{$('#pairmsg').textContent='LSVR DESCONECTADO • conecte novamente pelo LSVR';status.textContent='LSVR DESCONECTADO';$('#boundConnection').textContent='LSVR DESCONECTADO';$('#boundConnection').classList.remove('connected')});
+  });
+  roomPeer.on('error',e=>$('#pairmsg').textContent='Falha ao criar chave ('+e.type+'). Toque em MUDAR CHAVE.');
+ }catch(e){$('#pairmsg').textContent='Não foi possível abrir a sala: '+e.message}
 }
-function startKeyRotation(){if(keyTimer)clearInterval(keyTimer);keyPeers.forEach(item=>{try{item.peer.destroy()}catch(e){}});keyPeers=[];openBoundRoom();keyTimer=setInterval(openBoundRoom,8000);}
-$('#openPair').onclick=()=>{menu.classList.add('hidden');connect.classList.remove('hidden');startKeyRotation()};
-$('#back').onclick=()=>{if(keyTimer)clearInterval(keyTimer);keyTimer=null;keyPeers.forEach(item=>{try{item.peer.destroy()}catch(e){}});keyPeers=[];peer=null;activeRoomCode='';connect.classList.add('hidden');menu.classList.remove('hidden')};
+$('#openPair').onclick=()=>{menu.classList.add('hidden');connect.classList.remove('hidden');if(!activeRoomCode)makeNewKey()};
+$('#changeKey').onclick=()=>makeNewKey();
+$('#back').onclick=()=>{connect.classList.add('hidden');menu.classList.remove('hidden')};
 $('#act').onclick=()=>{status.textContent='Você está curtindo o parque. Observe os passarinhos e o espelho!'};
 $('#jump').onclick=()=>{camera.position.y=2.15;setTimeout(()=>camera.position.y=1.65,350)};
 renderer.domElement.addEventListener('pointerdown',e=>{last={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(e.buttons&&playing&&!vr){yaw-=(e.clientX-last.x)*.004;pitch=THREE.MathUtils.clamp(pitch-(e.clientY-last.y)*.003,-.9,.9);last={x:e.clientX,y:e.clientY}}});
