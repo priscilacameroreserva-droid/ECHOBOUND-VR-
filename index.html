@@ -80,7 +80,7 @@ const fingers=[];for(let side=0;side<2;side++)for(let f=0;f<5;f++){const len=[.0
 const feet=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.13,.09,.27),shoeMat);reflection.add(m);return m});
 const jointSpheres=[1,2,3,4,5,6,7,8,9,10,11,12].map(i=>{const m=new THREE.Mesh(new THREE.SphereGeometry([1,4,7,10].includes(i)?.095:.061,16,12),jointMat);reflection.add(m);return {index:i,mesh:m}});
 function updateReflection(p){
- if(p){const map=[p.nose,p.leftShoulder,p.leftElbow,p.leftWrist,p.rightShoulder,p.rightElbow,p.rightWrist,p.leftHip,p.leftKnee,p.leftAnkle,p.rightHip,p.rightKnee,p.rightAnkle];map.forEach((v,i)=>{if(v&&(v.visibility??1)>.22){const target=new THREE.Vector3((v.x-.5)*1.75,(.52-v.y)*2.35,.02);joints[i].position.lerp(target,.48)}})}
+ if(p){const map=[p.nose,p.rightShoulder,p.rightElbow,p.rightWrist,p.leftShoulder,p.leftElbow,p.leftWrist,p.rightHip,p.rightKnee,p.rightAnkle,p.leftHip,p.leftKnee,p.leftAnkle];map.forEach((v,i)=>{if(v&&(v.visibility??1)>.22){const target=new THREE.Vector3((v.x-.5)*1.75,(.52-v.y)*2.35,.02);joints[i].position.lerp(target,.48)}})}
  const shoulder=joints[1].position.clone().add(joints[4].position).multiplyScalar(.5),hip=joints[7].position.clone().add(joints[10].position).multiplyScalar(.5);
  joints[13].position.copy(shoulder);joints[14].position.copy(hip);joints[15].position.copy(shoulder).lerp(joints[0].position,.72);
  segments.forEach(fitSegment);jointSpheres.forEach(({index,mesh})=>mesh.position.copy(joints[index].position));
