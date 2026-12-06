@@ -12,6 +12,21 @@
 <div id="connect" class="panel hidden"><h2 style="color:#aafaff">LSVR TRACKING</h2><p>Digite o mesmo código exibido no aplicativo LSVR Tracking para parear o rastreador corporal.</p><input id="room" maxlength="8" value="N9ECHO"><p id="pairmsg">Aguardando conexão…</p><button class="btn" id="pair">CONECTAR</button><button class="btn alt" id="back">VOLTAR</button></div>
 </div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+/* Controles de segurança: continuam respondendo mesmo se o motor 3D externo falhar ao carregar. */
+window.__boundModuleReady=false;
+window.addEventListener('error',function(e){if(!window.__boundModuleReady){var st=document.getElementById('status');if(st)st.textContent='ERRO AO CARREGAR O MOTOR 3D: '+(e.message||'verifique a internet');}});
+window.addEventListener('unhandledrejection',function(e){if(!window.__boundModuleReady){var st=document.getElementById('status');if(st)st.textContent='FALHA NO MOTOR 3D. Recarregue a página com internet ativa.';}});
+(function(){
+ const byId=id=>document.getElementById(id);
+ const menu=byId('menu'),connect=byId('connect'),status=byId('status');
+ byId('start').onclick=function(){menu.classList.add('hidden');connect.classList.add('hidden');['cross','hint','move','actions'].forEach(id=>byId(id).classList.remove('hidden'));status.textContent=window.__boundModuleReady?'JOGO INICIADO':'O motor 3D não carregou. Toque em recarregar e tente novamente.';};
+ byId('vr').onclick=function(){menu.classList.add('hidden');connect.classList.add('hidden');['cross','hint','move','actions'].forEach(id=>byId(id).classList.remove('hidden'));document.body.classList.add('vr-fallback');status.textContent='MODO VR solicitado • carregando giroscópio';};
+ byId('openPair').onclick=function(){menu.classList.add('hidden');connect.classList.remove('hidden');};
+ byId('back').onclick=function(){connect.classList.add('hidden');menu.classList.remove('hidden');};
+ byId('pair').onclick=function(){var code=byId('room').value.trim().toUpperCase();byId('pairmsg').textContent=code?'Preparando conexão LSVR • '+code+' (motor do jogo precisa estar carregado)':'Digite o código da sala.';};
+})();
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=s=>document.querySelector(s),status=$('#status'),menu=$('#menu'),connect=$('#connect');
@@ -65,5 +80,6 @@ const move=$('#move'),stick=$('#stick');let drag=false;move.addEventListener('po
 let audio=null,birdTimer=null;function birdsong(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const chirp=()=>{if(!playing)return;const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(1900+Math.random()*900,audio.currentTime);o.frequency.exponentialRampToValueAtTime(1100+Math.random()*500,audio.currentTime+.12);g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(.035,audio.currentTime+.025);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.18);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.2)};birdTimer=setInterval(()=>{if(Math.random()>.25)chirp()},420)}catch(e){}}
 const oldBegin=begin;$('#start').onclick=()=>{oldBegin();birdsong()};const oldVr=$('#vr').onclick;$('#vr').onclick=async()=>{await oldVr();birdsong()};
 function loop(t){requestAnimationFrame(loop);const time=t*.001;birds.forEach(b=>{b.g.position.x+=Math.sin(time*b.speed+b.phase)*.002;b.g.position.z+=Math.cos(time*b.speed*.7+b.phase)*.003;b.g.position.y+=Math.sin(time*2+b.phase)*.002;b.pivotL.rotation.z=Math.sin(time*12+b.phase)*.65;b.pivotR.rotation.z=-Math.sin(time*12+b.phase)*.65});if(playing){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));camera.position.addScaledVector(forward,-vel.z*.075);camera.position.addScaledVector(right,vel.x*.075);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-11,11);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-48,8)}if(vr){const w=Math.floor(innerWidth/2),h=innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setScissorTest(true);renderer.setScissor(0,0,w,h);renderer.setViewport(0,0,w,h);camera.position.x-=.032;renderer.render(scene,camera);camera.position.x+=.064;renderer.setScissor(w,0,w,h);renderer.setViewport(w,0,w,h);renderer.render(scene,camera);camera.position.x-=.032;renderer.setScissorTest(false)}else{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setViewport(0,0,innerWidth,innerHeight);renderer.render(scene,camera)}}
+window.__boundModuleReady=true;status.textContent='SISTEMA PRONTO • BOUND VR';
 requestAnimationFrame(loop);addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=(vr?innerWidth/2:innerWidth)/innerHeight;camera.updateProjectionMatrix()});
 </script></body></html>
