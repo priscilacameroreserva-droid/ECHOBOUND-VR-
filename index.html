@@ -110,24 +110,48 @@ $('#vr').onclick=async()=>{
  }
 };
 $('#back').onclick=()=>{connect.classList.add('hidden');menu.classList.remove('hidden')};
-let activeRoomCode='',keyPeers=[];
-function makeNewKey(){
+let activeRoomCode='',keyPeers=[],roomPeer=null;
+function makeNewKey(attempt=0){
+ if(roomPeer){try{roomPeer.destroy()}catch(e){}roomPeer=null}
+ keyPeers.forEach(item=>{try{item.peer.destroy()}catch(e){}});
+ keyPeers=[];
  const code=String(Math.floor(Math.random()*1000)).padStart(3,'0');
- $('#roomKey').textContent='…';$('#pairmsg').textContent='Criando chave…';
+ $('#roomKey').textContent='…';$('#pairmsg').textContent='Criando chave segura…';
  try{
-  const roomPeer=new Peer('lsvr-game-'+code,{debug:0}),entry={code,peer:roomPeer,created:Date.now()};
-  keyPeers.push(entry);
-  roomPeer.on('open',()=>{
-   activeRoomCode=code;$('#roomKey').textContent=code;$('#pairmsg').textContent='CHAVE ATIVA • digite no LSVR agora';status.textContent='BOUND PRONTO • chave '+code;
-   keyPeers=keyPeers.filter(item=>{if(item!==entry&&Date.now()-item.created>20000){try{item.peer.destroy()}catch(e){}return false}return true});
+  const candidate=new Peer('lsvr-game-'+code,{debug:1});roomPeer=candidate;
+  candidate.on('open',()=>{
+   activeRoomCode=code;$('#roomKey').textContent=code;
+   $('#pairmsg').textContent='CHAVE ATIVA • digite estes 3 números no LSVR';
+   status.textContent='BOUND PRONTO • chave '+code;
   });
-  roomPeer.on('connection',c=>{
-   conn=c;c.on('open',()=>{$('#pairmsg').textContent='LSVR CONECTADO • aguardando INICIAR RASTREAMENTO';status.textContent='LSVR CONECTADO';$('#boundConnection').textContent='LSVR CONECTADO';$('#boundConnection').classList.add('connected')});
-   c.on('data',data=>{if(data?.type==='pose'&&data.pose){updateReflection(data.pose);status.textContent='LSVR ATIVO • MOVIMENTO NO ESPELHO'}});
-   c.on('close',()=>{$('#pairmsg').textContent='LSVR DESCONECTADO • conecte novamente pelo LSVR';status.textContent='LSVR DESCONECTADO';$('#boundConnection').textContent='LSVR DESCONECTADO';$('#boundConnection').classList.remove('connected')});
+  candidate.on('connection',c=>{
+   conn=c;
+   c.on('open',()=>{
+    $('#pairmsg').textContent='LSVR CONECTADO • inicie o rastreamento no LSVR';
+    status.textContent='LSVR CONECTADO';$('#boundConnection').textContent='LSVR CONECTADO';
+    $('#boundConnection').classList.add('connected');
+   });
+   c.on('data',data=>{
+    if(data?.type==='pose'&&data.pose){
+     updateReflection(data.pose);
+     status.textContent='LSVR ATIVO • MOVIMENTO NO ESPELHO';
+    }
+   });
+   c.on('close',()=>{
+    $('#pairmsg').textContent='LSVR DESCONECTADO • confira a chave e reconecte';
+    status.textContent='LSVR DESCONECTADO';$('#boundConnection').textContent='LSVR DESCONECTADO';
+    $('#boundConnection').classList.remove('connected');
+   });
+   c.on('error',e=>$('#pairmsg').textContent='Erro na conexão: '+e.type);
   });
-  roomPeer.on('error',e=>$('#pairmsg').textContent='Falha ao criar chave ('+e.type+'). Toque em MUDAR CHAVE.');
- }catch(e){$('#pairmsg').textContent='Não foi possível abrir a sala: '+e.message}
+  candidate.on('error',e=>{
+   $('#pairmsg').textContent='Falha na chave ('+e.type+'). Gerando outra…';
+   if(e.type==='unavailable-id'&&attempt<5){if(roomPeer===candidate)roomPeer=null;try{candidate.destroy()}catch(err){}setTimeout(()=>makeNewKey(attempt+1),350);}
+   else if(e.type!=='unavailable-id')$('#pairmsg').textContent='Falha PeerJS: '+e.type+'. Confira a internet e tente MUDAR CHAVE.';
+  });
+ }catch(e){
+  $('#pairmsg').textContent='Não foi possível criar a chave: '+e.message;
+ }
 }
 $('#openPair').onclick=()=>{menu.classList.add('hidden');connect.classList.remove('hidden');if(!activeRoomCode)makeNewKey()};
 $('#changeKey').onclick=()=>makeNewKey();
