@@ -76,11 +76,11 @@ $('#back').onclick=()=>{connect.classList.add('hidden');menu.classList.remove('h
 let activeRoomCode='',keyPeers=[],keyTimer=null;
 function openBoundRoom(){
  const code=String(Math.floor(Math.random()*1000)).padStart(3,'0');
- activeRoomCode=code;$('#roomKey').textContent=code;$('#pairmsg').textContent='Preparando esta chave…';
+ $('#pairmsg').textContent='Preparando a próxima chave…';
  try{
   const roomPeer=new Peer('lsvr-game-'+code,{debug:0});
   const entry={code,peer:roomPeer,created:Date.now()};keyPeers.push(entry);
-  roomPeer.on('open',()=>{if(activeRoomCode===code){$('#pairmsg').textContent='CHAVE ATIVA • digite no LSVR agora';status.textContent='BOUND PRONTO • chave '+code; }});
+  roomPeer.on('open',()=>{activeRoomCode=code;$('#roomKey').textContent=code;$('#pairmsg').textContent='CHAVE ATIVA • digite no LSVR agora';status.textContent='BOUND PRONTO • chave '+code;});
   roomPeer.on('connection',c=>{conn=c;c.on('open',()=>{$('#pairmsg').textContent='LSVR CONECTADO • rastreamento ativo';status.textContent='LSVR CONECTADO • movimente-se para controlar o personagem';});c.on('data',data=>{if(data?.pose){updateReflection(data.pose);if(data.locomotion)lsvrMove=data.locomotion;status.textContent='LSVR ATIVO • corpo e deslocamento sincronizados';}});c.on('close',()=>{$('#pairmsg').textContent='LSVR desconectado. Aguarde a próxima chave e conecte novamente.';status.textContent='LSVR DESCONECTADO';});});
   roomPeer.on('error',e=>{if(activeRoomCode===code)$('#pairmsg').textContent='Gerando outra chave…';});
   keyPeers=keyPeers.filter(item=>{if(Date.now()-item.created>20000){try{item.peer.destroy()}catch(e){}return false}return true;});
