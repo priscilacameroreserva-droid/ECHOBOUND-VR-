@@ -134,7 +134,6 @@ function loop(t){
   }else{
    camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.render(scene,camera);
   }
- }
 }
 window.__boundModuleReady=true;status.textContent='SISTEMA PRONTO • BOUND VR';
 renderer.setAnimationLoop(loop);addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);if(!webxrActive){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}});
